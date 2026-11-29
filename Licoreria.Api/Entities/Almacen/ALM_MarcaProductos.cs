@@ -4,8 +4,8 @@ using Licoreria.Api.Entities.Almacen;
 
 namespace Licoreria.Api.Entities.Almacen
 {
-    [Table("MarcaProductos")]
-    public class MarcaProductos
+    [Table("ALM_MarcaProductos")]
+    public class ALM_MarcaProductos
     {
         [Key]
         public int MarcaId { get; set; }
@@ -14,7 +14,7 @@ namespace Licoreria.Api.Entities.Almacen
         public bool Status { get; set; }
         public DateTime FechaCreacion { get; set; }
 
-        public virtual Gestion_Proveedores Gestion_Proveedores { get; set; } = null;
+        public virtual VNT_Gestion_Proveedores Gestion_Proveedores { get; set; } = null;
 
 
     }

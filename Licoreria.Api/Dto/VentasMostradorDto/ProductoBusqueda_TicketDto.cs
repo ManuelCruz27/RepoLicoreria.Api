@@ -1,4 +1,4 @@
-﻿namespace Licoreria.Api.Dto
+﻿namespace Licoreria.Api.Dto.VentasMostradorDto
 {
     public class ProductoBusqueda_TicketDto
     {

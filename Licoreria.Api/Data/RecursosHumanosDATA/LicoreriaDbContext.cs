@@ -11,11 +11,11 @@ namespace Licoreria.Api.Data.RecursosHumanosDATA
         public LicoreriaDbContext(DbContextOptions<LicoreriaDbContext> options)
             : base(options) { }
 
-        public DbSet<Empleado> Empleados => Set<Empleado>();
-        public DbSet<GestionUsuario> GestionUsuario => Set<GestionUsuario>();
-        public DbSet<GestionSeguridadPerfile> GestionSeguridadPerfile => Set<GestionSeguridadPerfile>();
+        public DbSet<RH_Gestion_Empleados> Empleados => Set<RH_Gestion_Empleados>();
+        public DbSet<RH_GestionUsuario> GestionUsuario => Set<RH_GestionUsuario>();
+        public DbSet<RH_GestionSeguridadPerfile> GestionSeguridadPerfile => Set<RH_GestionSeguridadPerfile>();
         public DbSet<Info_Sucursal> Info_Sucursal => Set<Info_Sucursal>();
-        public DbSet<Gestion_Clientes> Gestion_Clientes => Set<Gestion_Clientes>();
+        public DbSet<RH_Gestion_Clientes> RH_Gestion_Clientes => Set<RH_Gestion_Clientes>();
         public DbSet<IVA> IVA => Set<IVA>();
         public DbSet<CodigoSucursal> codigoSucursals => Set<CodigoSucursal>();
 
@@ -35,9 +35,9 @@ namespace Licoreria.Api.Data.RecursosHumanosDATA
                       .OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Gestion_Clientes>(entity =>
+            modelBuilder.Entity<RH_Gestion_Clientes>(entity =>
             {
-                entity.ToTable("Gestion_Clientes");
+                entity.ToTable("RH_Gestion_Clientes");
                 entity.HasKey(e => e.ClienteId);
 
                 entity.HasOne(e => e.Info_Sucursal)

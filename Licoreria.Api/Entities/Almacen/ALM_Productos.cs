@@ -1,11 +1,14 @@
-﻿using Licoreria.Api.Entities.RecursosHumanos.EmpleadoEntities;
+﻿using Licoreria.Api.Entities.Almacen.Inventatio;
+using Licoreria.Api.Entities.RecursosHumanos.EmpleadoEntities;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Runtime.CompilerServices;
+
 
 namespace Licoreria.Api.Entities.Almacen
 {
-    [Table("Productos")]
-    public class Productos
+    [Table("ALM_Productos")]
+    public class ALM_Productos
     {
         [Key]
         public int ProductoId { get; set; }
@@ -32,9 +35,14 @@ namespace Licoreria.Api.Entities.Almacen
         public DateTime FechaActualizacion { get; set; }
 
         //[ForeignKey(nameof(CategoriaId))]
-        public virtual CategoriasProductos Categoria { get; set; }
+        public virtual ALM_CategoriasProductos Categoria { get; set; }
 
-        public virtual ICollection<ProductoImagenes> ProductoImagenes { get; set; } =  null;
+        // SOLO UNA relación con inventario
+        public virtual ICollection<ALM_InventarioProductos> Inventarios { get; set; }
+          = new List<ALM_InventarioProductos>();
+
+        public virtual ICollection<ALM_ProductoImagenes> ProductoImagenes { get; set; }
+            = new List<ALM_ProductoImagenes>();
     }
 }
 

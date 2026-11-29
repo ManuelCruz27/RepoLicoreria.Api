@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Licoreria.Api.Entities.Almacen
 {
-    [Table("Gestion_Proveedores")]
-    public class Gestion_Proveedores
+    [Table("VNT_Gestion_Proveedores")]
+    public class VNT_Gestion_Proveedores
     {
         [Key]
         public int ProveedorId { get; set; }

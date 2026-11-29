@@ -4,8 +4,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Licoreria.Api.Entities.Almacen
 {
-    [Table("ProductoImagenes")]
-    public class ProductoImagenes
+    [Table("ALM_ProductoImagenes")]
+    public class ALM_ProductoImagenes
     {
         [Key]
         public int ImagenId { get; set; }
@@ -16,7 +16,7 @@ namespace Licoreria.Api.Entities.Almacen
         public DateTime FechaCreacion { get; set; }
 
         //navegación correcta: una imagen -> un producto
-        public virtual Productos Productos { get; set; }
+        public virtual ALM_Productos Productos { get; set; }
 
     }
 }

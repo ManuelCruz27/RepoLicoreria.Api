@@ -1,6 +1,10 @@
 ﻿using Licoreria.Api.Data.AlmacenDATA;
 using Licoreria.Api.Data.VentasDATA;
 using Licoreria.Api.Dto;
+using Licoreria.Api.Dto.VentasMostradorDto;
+using Licoreria.Api.Entities.Almacen;
+using Licoreria.Api.Entities.VentasMostrador;
+using Licoreria.Api.Services.VentasMostrador.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,11 +18,26 @@ namespace Licoreria.Api.Controllers.VentasControllers
     {
         private readonly LicoreriaVentasDbContext _dbVentas;
         private readonly LicoreriaAlmacenDbContext _dbAlmacen;
-        public VentasControllers(LicoreriaVentasDbContext dbVentas, LicoreriaAlmacenDbContext dbAlmacen)
+        private readonly IVentaService _ventaService;
+        private readonly IProductoService _productoService;
+
+
+
+        public VentasControllers(
+            LicoreriaVentasDbContext dbVentas, 
+            LicoreriaAlmacenDbContext dbAlmacen, 
+            IVentaService ventaService,
+            IProductoService productoService)
         {
             _dbVentas = dbVentas;
             _dbAlmacen = dbAlmacen;
+            _ventaService = ventaService;
+            _productoService = productoService;
         }
+
+        //****************************************************************************************
+        //-------------------- Consultar Datos --------------------------------------------------
+        //****************************************************************************************
 
         [HttpGet("BuscarProductoVenta")]
         [ProducesResponseType(StatusCodes.Status200OK)]
@@ -28,34 +47,10 @@ namespace Licoreria.Api.Controllers.VentasControllers
         {
             try
             {
-                codigo = (codigo ?? "").Trim();
-
-                if (string.IsNullOrWhiteSpace(codigo))
-                    return BadRequest(new { message = "Debes mandar parámetro codigo." });
-
-                var producto = await _dbAlmacen.Productos
-                    .AsNoTracking()
-                    .Where(p => p.Status == true &&
-                                (p.CodigoBarras == codigo || p.SkucodigoInterno == codigo))
-                    .Select(p => new ProductoBusqueda_TicketDto
-                    {
-                        ProductoId = p.ProductoId,
-                        Nombre = p.Nombre,
-                        CodigoBarras = p.CodigoBarras,
-                        SKUCodigoInterno = p.SkucodigoInterno,
-                        Descripcion = p.Descripcion,
-                        PrecioVenta = p.PrecioVenta,
-                        Existencia = _dbAlmacen.ALM_InventarioProductos
-                            .Where(i => i.ProductoId == p.ProductoId && i.SucursalId == sucursalId)
-                            .Select(i => (int?)i.StockActual)
-                            .FirstOrDefault() ?? 0,
-                        SucursalId = sucursalId
-                    })
-                    .FirstOrDefaultAsync();
-
-                if (producto == null)
-                    return NotFound(new { message = "No se encontró producto con ese código." });
-
+                var producto =
+                    await _productoService.BuscarAsync(
+                        codigo,
+                        sucursalId);
                 return Ok(producto);
             }
             catch (Exception ex)
@@ -67,5 +62,38 @@ namespace Licoreria.Api.Controllers.VentasControllers
                 });
             }
         }
+
+        //****************************************************************************************
+        //----------------------------- Registrar venta ---------------------------------------
+        //****************************************************************************************
+
+        [HttpPost("RegistrarVentaMostrador")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> RegistrarVentaMostrador(
+            [FromBody] GestionVentasMostradorDto dto)
+        {
+            try
+            {
+                var resultado = 
+                    await _ventaService.RegistrarVentaAsync(dto);
+                return Ok(resultado);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    new
+                    {
+                        mensaje = "Error al registrar la venta",
+                        error = ex.Message
+                    });
+            }
+
+        }
+
+
+
     }
 }

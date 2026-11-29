@@ -20,12 +20,12 @@ namespace Licoreria.Api.Entities.Almacen.Inventatio
         public DateTime FechaMovimiento { get; set; }
 
         [ForeignKey(nameof(ProductoId))]
-        public Productos Productos { get; set; }
+        public ALM_Productos Productos { get; set; }
 
         [ForeignKey(nameof(SucursalId))]
         public Info_Sucursal Info_Sucursal { get; set; }
         
         [ForeignKey(nameof(UsuarioID))]
-        public virtual GestionUsuario GestionUsuario { get; set; }
+        public virtual RH_GestionUsuario GestionUsuario { get; set; }
     }
 }

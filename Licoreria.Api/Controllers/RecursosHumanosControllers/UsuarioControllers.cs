@@ -4,157 +4,202 @@ using Microsoft.EntityFrameworkCore;
 using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 using Licoreria.Api.Dto.UsuarioDto;
 using Licoreria.Api.Data.RecursosHumanosDATA;
+using Licoreria.Api.Services.RecursosHumanos.Interfaces;
 
 namespace Licoreria.Api.Controllers.RecursosHumanosControllers
 {
-    [Authorize(Roles = "Rh,ADMIN")]
+    [Authorize(Roles = "RH,ADMIN")]
     [ApiController]
     [Route("api/[controller]")]
     public class UsuarioControllers : ControllerBase
     {
         private readonly LicoreriaDbContext _db;
-
-        public UsuarioControllers(LicoreriaDbContext db)
+        private readonly IUsuarioService _usuarioService;
+        public UsuarioControllers(
+            LicoreriaDbContext db, 
+            IUsuarioService usuarioService)
         {
             _db = db;
-
+            _usuarioService = usuarioService;
         }
 
+        //*****************************************************************
+        //-------------- consultar datos ---------------------
+        //*****************************************************************
+
         [HttpGet("ConsultarDatosUsuario")]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> ObtenerDatos()
         {
             try
             {
-                var Usuarios = await _db.GestionUsuario
-                    .AsNoTracking()
-                    .OrderBy(e => e.UsuarioId)
-                    .Select(e => new
-                    {
-                        e.UsuarioId,
-                        e.Usuario,
-                        e.EmpleadoId,
-                        e.Status,
-                        e.PerfilId,
-                        e.FechaCreacion
-
-
-                    })
-                    .ToListAsync();
-                return Ok(Usuarios);
+                var usuarios = 
+                    await _usuarioService.ObtenerTodosAsync();
+                return Ok(usuarios);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = "\tError API \nError al consultar los datos de los usuarios *UsuarioControllers/ConsultarDatosEmpleados*", detail = ex.Message });
-
+                return StatusCode(500, 
+                    new 
+                    { 
+                        message = "\tError API \nError al consultar los datos de los usuarios *UsuarioControllers/ConsultarDatosUsuario*",
+                        detail = ex.Message
+                    });
             }
         }
 
+        //Id
         [HttpGet("BuscarUsuario")]
-        [ProducesResponseType(StatusCodes.Status201Created)]
-        [ProducesResponseType (StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> BuscarUsuario([FromQuery] string q)
         {
-            q = (q ?? "").Trim();
+            try
+            {
+                var usuario =
+                await _usuarioService.BuscarAsync(q);
 
-            if (string.IsNullOrWhiteSpace(q))
-                return BadRequest(new { message = "Debes mandar parámetro q." });
-
-            var esNumero = int.TryParse(q, out var empleadoId);
-
-            var query = _db.GestionUsuario.AsNoTracking().AsQueryable();
-
-            if (esNumero)
-                query = query.Where(u => u.EmpleadoId == empleadoId);
-            else
-                query = query.Where(u => u.Usuario.Contains(q));
-
-            var data = await query
-                .Select(u => new {
-                    u.UsuarioId,
-                    u.Usuario,
-                    u.EmpleadoId,
-                    u.Status,
-                    u.PerfilId,
-                    u.FechaCreacion
-                })
-                .ToListAsync();
-
-            return Ok(data);
-        }
-
-
-        [HttpGet("ObtenerUsuarioDatosPorID/{id:int}")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public async Task<IActionResult> ObtenerDatosPorID(int id)
-        {
-            var datos = await _db.GestionUsuario
-                .AsNoTracking()
-                .Where(e => e.EmpleadoId == id)
-                .Select(e => new { 
-                    e.UsuarioId,
-                    e.EmpleadoId,
-                    e.Usuario,
-                    e.PerfilId,
-                    //e.Status
-
-                }).FirstOrDefaultAsync();
-
-            if (datos == null)
-                return NotFound(new { message = "Usuario no encontrado." });
-
-            return Ok(datos);
+                return Ok(usuario);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new
+                {
+                    message = ex.Message,
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    new
+                    {
+                        message = "Error al buscar el usuario.",
+                        detail = ex.Message
+                    });
+            }
+            
         }
 
 
         [HttpGet("ObtenerPerfiles")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> ObtenerPerfiles()
         {
             try
             {
-                var datos = await _db.GestionSeguridadPerfile
-                    .AsNoTracking()
-                    .OrderBy(e => e.PerfilId)
-                    .Select(e => new
+                var usuario =
+                   await _usuarioService.ObtenerPerfilesAsync();
+                if (usuario == null)
+                {
+                    return NotFound(new
                     {
-                        e.PerfilId,
-                        e.Descripcion
+                        message = "Usuario no encontrado."
+                    });
+                }
 
-                    }).ToListAsync();
-                return Ok(datos);
-                    
+                return Ok(usuario);
+
             }
             catch (Exception ex)
             {
 
-                return StatusCode(500, new { message = "\tError API \nError al consultar los datos de los UsuarioDto/ObtenerPerfiles", detail = ex.Message });
+                return StatusCode(500, new
+                {
+                    message = "Error al consultar el usuario.",
+                    detail = ex.Message
+                });
 
             }
         }
 
-        [HttpPut("EditarDatosUsuario/{empleadoId:int}")]
+
+        //*****************************************************************
+        //-------------------------- Editar ------------------------------
+        //*****************************************************************
+        
+        
+        [HttpGet("ObtenerUsuarioDatosPorID/{id:int}")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public async Task<IActionResult> EditarDatosUsuario([FromRoute]int empleadoId, [FromBody] UsuarioIUpdateDto dto) {
+        public async Task<IActionResult> ObtenerDatosPorID(int id)
+        {
+          
+            try
+            {
+                var usuario =
+                    await _usuarioService.ObtenerPorIdAsync(id);
+                if(usuario == null)
+                {
+                    return NotFound(new
+                    {
+                        message = "Usuario no encontrado."
+                    });
+                }
 
-            //Buscar el empleado en la base de datos
-            var empleado = await _db.GestionUsuario.FirstOrDefaultAsync(e => e.EmpleadoId == empleadoId);
-            if (empleado == null)
-                return NotFound(new { message = "f no encontrado." });
+                return Ok(usuario);
 
-            empleado.PerfilId = dto.PerfilId;
-
-            _db.SaveChanges();
-            return Ok(new { message = "Empleado actualizado correctamente", empleadoId = empleado.EmpleadoId });
-
-
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    message = "Error al consultar el usuario.",
+                    detail = ex.Message
+                });
+            }
         }
 
 
+
+        [HttpPut("EditarDatosUsuario/{id:int}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> EditarDatosUsuario(
+            [FromRoute]int id,
+            [FromBody] UsuarioIUpdateDto dto)
+        {
+            try
+            {
+                var usuario = await _usuarioService.EditarAsync(id, dto);
+                return Ok(usuario);
+            }
+            catch(ArgumentException ex)
+            {
+                return BadRequest(new
+                {
+                    message = ex.Message,
+                });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new
+                {
+                    message = ex.Message,
+                });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new
+                {
+                    message = ex.Message,
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    new
+                    {
+                        message = "Error al actualizar los datos del usuario",
+                        detail = ex.Message
+                    }); 
+            }
+            
+        }
 
 
     }

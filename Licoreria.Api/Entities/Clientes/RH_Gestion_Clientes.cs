@@ -4,8 +4,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Licoreria.Api.Entities.Clientes
 {
-    [Table("Gestion_Clientes")]
-    public class Gestion_Clientes
+    [Table("RH_Gestion_Clientes")]
+    public class RH_Gestion_Clientes
     {
         [Key]
         public int ClienteId { get; set; }
