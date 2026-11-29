@@ -34,7 +34,7 @@ namespace Licoreria.Api.Entities.Sucursales
 
 
         [ForeignKey(nameof(Encargado))]
-        public virtual GestionUsuario GestionUsuario { get; set; } = null!;
+        public virtual RH_GestionUsuario GestionUsuario { get; set; } = null!;
 
         [ForeignKey(nameof(IVAId))]
         public virtual IVA IVA { get; set; }

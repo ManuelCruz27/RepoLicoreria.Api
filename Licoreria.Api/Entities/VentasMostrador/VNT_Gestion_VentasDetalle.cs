@@ -9,7 +9,7 @@ namespace Licoreria.Api.Entities.VentasMostrador
     public class VNT_Gestion_VentasDetalle
     {
         [Key]
-        public int DetalleVentaId { get; set; }
+        public long DetalleVentaId { get; set; }
         public int VentaId { get; set; }
         public int ProductoId { get; set; }
         public string Producto {  get; set; }
@@ -25,6 +25,6 @@ namespace Licoreria.Api.Entities.VentasMostrador
         [ForeignKey(nameof(VentaId))]
         public virtual VNT_Gestion_Ventas VNT_Gestion_Ventas { get; set; }
         [ForeignKey(nameof(ProductoId))]
-        public virtual Productos Productos { get; set; }
+        public virtual ALM_Productos Productos { get; set; }
     }
 }

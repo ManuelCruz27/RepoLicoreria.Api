@@ -9,16 +9,22 @@ namespace Licoreria.Api.Entities.Almacen.Inventatio
     {
         [Key]
         public int InventarioId { get; set; }
-        public int ProductoId {  get; set; }
+
+        public int ProductoId { get; set; }
+
         public int SucursalId { get; set; }
-        public int StockActual {  get; set; }
+
+        public int StockActual { get; set; }
+
         public int StockMinimo { get; set; }
+
         public DateTime FechaActualizacion { get; set; }
 
+
         [ForeignKey(nameof(ProductoId))]
-        public Productos Productos { get; set; }
+        public virtual ALM_Productos Producto { get; set; } = null!;
 
         [ForeignKey(nameof(SucursalId))]
-        public Info_Sucursal Info_Sucursal { get; set; }
+        public virtual Info_Sucursal Info_Sucursal { get; set; } = null!;
     }
 }

@@ -1,6 +1,11 @@
 using Licoreria.Api.Data.AlmacenDATA;
 using Licoreria.Api.Data.RecursosHumanosDATA;
 using Licoreria.Api.Data.VentasDATA;
+using Licoreria.Api.Services.Almacen;
+using Licoreria.Api.Services.RecursosHumanos;
+using Licoreria.Api.Services.RecursosHumanos.Interfaces;
+using Licoreria.Api.Services.VentasMostrador;
+using Licoreria.Api.Services.VentasMostrador.Interfaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -33,6 +38,7 @@ builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 
 builder.Services.AddEndpointsApiExplorer();
+
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new()
@@ -56,12 +62,19 @@ builder.Services.AddDbContext<LicoreriaDbContext>(options =>
 
 builder.Services.AddDbContext<LicoreriaAlmacenDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
+
 );
 
 builder.Services.AddDbContext<LicoreriaVentasDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
 );
 
+//service
+builder.Services.AddScoped<IEmpleadoService, EmpleadoService>();
+builder.Services.AddScoped<IVentaService, VentaService>();
+builder.Services.AddScoped<IUsuarioService, UsuarioService>();
+builder.Services.AddScoped<IProductoService, ProductoService>();
+builder.Services.AddScoped<IInventarioService, InventarioService>();
 
 var app = builder.Build();
 

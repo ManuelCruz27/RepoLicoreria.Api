@@ -12,9 +12,14 @@ namespace Licoreria.Api.Data.VentasDATA
         public DbSet<VNT_Gestion_Ventas> VNT_Gestion_Ventas => Set<VNT_Gestion_Ventas>();
         public DbSet<VNT_Status_Ventas> VNT_Status_Ventas => Set<VNT_Status_Ventas>();
         public DbSet<VNT_Gestion_CajasMostrador> VNT_Gestion_CajasMostradors => Set<VNT_Gestion_CajasMostrador>();
-        public DbSet<VNT_Gestion_VentasDetalle> VNT_Gestion_VentasDetalles => Set<VNT_Gestion_VentasDetalle>();
+        public DbSet<VNT_Gestion_VentasDetalle> VNT_Gestion_VentasDetalle => Set<VNT_Gestion_VentasDetalle>();
         public DbSet<VNT_Gestion_VentasPagosDetalles> VNT_Gestion_VentasPagosDetalles => Set<VNT_Gestion_VentasPagosDetalles>();
         public DbSet<VNT_MetodoPago> VNT_MetodoPagos => Set<VNT_MetodoPago>();
+        public DbSet<VNT_Gestion_Tickets> VNT_Gestion_Tickets { get; set; }
+        
+        public DbSet<VNT_SerieTicket> VNT_SerieTicket => Set<VNT_SerieTicket>();
+
+
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -35,7 +40,7 @@ namespace Licoreria.Api.Data.VentasDATA
             modelBuilder.Entity<VNT_Gestion_Ventas>()
                 .HasOne(s => s.VNT_Status_Ventas)
                 .WithMany()
-                .HasForeignKey(s => s.Estatus);
+                .HasForeignKey(s => s.EstatusId);
             modelBuilder.Entity<VNT_Gestion_Ventas>()
                 .HasOne(c => c.VNT_Gestion_CajasMostrador)
                 .WithMany()

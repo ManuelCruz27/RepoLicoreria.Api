@@ -33,7 +33,7 @@ namespace Licoreria.Api.Controllers.RecursosHumanosControllers
 
             try
             {
-                var datos = new Gestion_Clientes
+                var datos = new RH_Gestion_Clientes
                 {
                     Nombre = dto.Nombre,
                     ApellidoPaterno = dto.ApellidoPaterno,
@@ -53,7 +53,7 @@ namespace Licoreria.Api.Controllers.RecursosHumanosControllers
                     SucursalId = dto.SucursalId,
 
                 };
-                _db.Gestion_Clientes.Add(datos);
+                _db.RH_Gestion_Clientes.Add(datos);
                 await _db.SaveChangesAsync();
 
                 await tx.CommitAsync();
@@ -86,7 +86,7 @@ namespace Licoreria.Api.Controllers.RecursosHumanosControllers
         {
             try
             {
-                var datos = await _db.Gestion_Clientes
+                var datos = await _db.RH_Gestion_Clientes
                     .AsNoTracking()
                     .Where(c => c.Activo)
                     .OrderBy(c => c.ClienteId)
@@ -132,10 +132,10 @@ namespace Licoreria.Api.Controllers.RecursosHumanosControllers
         {
             try
             {
-                var cliente = await _db.Gestion_Clientes
+                var cliente = await _db.RH_Gestion_Clientes
                     .AsNoTracking()
                     .Where(c => c.ClienteId == clienteId)
-                    .Select(c => new Gestion_Clientes
+                    .Select(c => new RH_Gestion_Clientes
                     {
                         ClienteId = clienteId,
                         Nombre = c.Nombre,
@@ -180,14 +180,14 @@ namespace Licoreria.Api.Controllers.RecursosHumanosControllers
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> EditarDatosCliente([FromRoute] int id, [FromBody] UpdateClientesDto dto)
         {
-            var cliente = await _db.Gestion_Clientes.FirstOrDefaultAsync(e => e.ClienteId == id);
+            var cliente = await _db.RH_Gestion_Clientes.FirstOrDefaultAsync(e => e.ClienteId == id);
             if (cliente == null)
                 return NotFound(new { message = "Cliente no encontrado." });
 
             if (string.IsNullOrWhiteSpace(dto.Email))
                 return BadRequest(new { message = "El correo es obligatorio." });
 
-            var existeCorreo = await _db.Gestion_Clientes.AnyAsync(e =>
+            var existeCorreo = await _db.RH_Gestion_Clientes.AnyAsync(e =>
                 e.Email == dto.Email && e.ClienteId != id && e.Activo == true);
 
             if (existeCorreo)
@@ -229,7 +229,7 @@ namespace Licoreria.Api.Controllers.RecursosHumanosControllers
 
                 if(int.TryParse(q, out int id))
                 {
-                    var buscarID = await _db.Gestion_Clientes
+                    var buscarID = await _db.RH_Gestion_Clientes
                         .AsNoTracking()
                         .Where(e => e.ClienteId == id && e.Activo == true)
                         .Select(c => new
@@ -262,7 +262,7 @@ namespace Licoreria.Api.Controllers.RecursosHumanosControllers
                     .Where(t => t.Length > 0)
                     .ToArray();
 
-                var query = _db.Gestion_Clientes.AsNoTracking().AsQueryable();
+                var query = _db.RH_Gestion_Clientes.AsNoTracking().AsQueryable();
 
                 query = query.Where(e =>
                 (e.Nombre ?? "").Contains(q) ||

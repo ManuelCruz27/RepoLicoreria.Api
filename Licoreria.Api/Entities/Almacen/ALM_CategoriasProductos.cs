@@ -4,8 +4,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Licoreria.Api.Entities.Almacen
 {
-    [Table("CategoriasProductos")]
-    public class CategoriasProductos
+    [Table("ALM_CategoriasProductos")]
+    public class ALM_CategoriasProductos
     {
         [Key]
         public int CategoriaId { get; set; }
@@ -13,6 +13,6 @@ namespace Licoreria.Api.Entities.Almacen
         public bool Status { get; set; }
 
 
-        public virtual ICollection<Productos> Productos { get; set; } = new List<Productos>();
+        public virtual ICollection<ALM_Productos> Productos { get; set; } = new List<ALM_Productos>();
     }
 }

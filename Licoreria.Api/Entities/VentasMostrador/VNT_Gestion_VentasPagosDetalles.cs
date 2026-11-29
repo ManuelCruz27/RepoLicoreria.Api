@@ -11,6 +11,8 @@ namespace Licoreria.Api.Entities.VentasMostrador
         public int VentaId { get; set; }
         public int MetodoPagoId { get; set; }
         public decimal Monto { get; set; }
+        public decimal MontoRecibido { get; set; }
+        public decimal Cambio { get; set; }
         public DateTime FechaMovimiento { get; set; }
 
         [ForeignKey(nameof(VentaId))]

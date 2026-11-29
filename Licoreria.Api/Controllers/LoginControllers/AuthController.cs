@@ -47,13 +47,14 @@ namespace Licoreria.Api.Controllers.LoginControllers
                 return Unauthorized(new { message = "Credenciales inválidas." });
 
 
-            var token = CrearJwt(user.Usuario, user.EmpleadoId, user.PerfilId, dto.SucursalID);
+            var token = CrearJwt(user.Usuario, user.UsuarioId, user.EmpleadoId, user.PerfilId, dto.SucursalID);
             
             return Ok(new LoginResponseDto
             {
                 Token = token,
                 EmpleadoId = user.EmpleadoId,
                 PerfilId = user.PerfilId,
+                UsuarioId = user.UsuarioId,
                 Usuario = user.Usuario,
                 SucursalId = dto.SucursalID
 
@@ -71,7 +72,7 @@ namespace Licoreria.Api.Controllers.LoginControllers
             _ => "SIN_PERFIL"
         };
 
-        private string CrearJwt(string usuario, int empleadoId, int perfilId, int sucursalID)
+        private string CrearJwt(string usuario, int usuarioId, int empleadoId, int perfilId, int sucursalID)
         {
             var jwt = _config.GetSection("Jwt");
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["Key"]!));
@@ -81,6 +82,7 @@ namespace Licoreria.Api.Controllers.LoginControllers
             var claims = new List<Claim>
             {
                 new Claim(ClaimTypes.Name, usuario),
+                new Claim("UsuarioId", usuarioId.ToString()),
                 new Claim("empleadoId", empleadoId.ToString()),
                 new Claim("perfilId", perfilId.ToString()),
                 new Claim("sucursalId", sucursalID.ToString()),

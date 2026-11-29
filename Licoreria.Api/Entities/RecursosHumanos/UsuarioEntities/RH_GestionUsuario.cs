@@ -4,8 +4,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Licoreria.Api.Entities.RecursosHumanos.UsuarioEntities
 {
-    [Table("gestion_Usuarios")]
-    public class GestionUsuario
+    [Table("RH_Gestion_Usuarios")]
+    public class RH_GestionUsuario
     {
         [Key]
         public int UsuarioId { get; set; }
@@ -18,9 +18,9 @@ namespace Licoreria.Api.Entities.RecursosHumanos.UsuarioEntities
         public string? PasswordHash {  get; set; }
         public DateTime? FechaCreacion {  get; set; }   
 
-        public virtual Empleado Empleado { get; set; } = null!;
+        public virtual RH_Gestion_Empleados Empleado { get; set; } = null!;
 
-        public virtual GestionSeguridadPerfile Perfil { get; set; } = null!;
+        public virtual RH_GestionSeguridadPerfile Perfil { get; set; } = null!;
 
     }
 

@@ -1,4 +1,6 @@
-﻿namespace Licoreria.Api.Dto.Almacen
+﻿using Licoreria.Api.Entities.Almacen.Inventatio;
+
+namespace Licoreria.Api.Dto.Almacen
 {
     public class ProductoDetalleDto
     {
@@ -14,6 +16,7 @@
         public decimal PrecioVenta { get; set; }
         public DateTime FechaActualizacion { get; set; }
 
+        public decimal StockActual { get; set; }
 
         public List<ProductoImagenDto> Imagenes { get; set; } = new();
     }

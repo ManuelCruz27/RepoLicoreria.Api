@@ -43,7 +43,7 @@ namespace Licoreria.Api.Controllers.AlmacenYmasControllers
             try
             {
 
-                var producto = new Productos
+                var producto = new ALM_Productos
                 {
                  
                     CodigoBarras = dto.CodigoBarras,
@@ -690,6 +690,7 @@ namespace Licoreria.Api.Controllers.AlmacenYmasControllers
                 });
             }
         }
+        
         //************************* Imagenes ********************************************
         [HttpPost("AgregarImagen")]
         [ProducesResponseType(StatusCodes.Status200OK)]
@@ -698,7 +699,7 @@ namespace Licoreria.Api.Controllers.AlmacenYmasControllers
         {
             try
             {
-                var imagen = new ProductoImagenes
+                var imagen = new ALM_ProductoImagenes
                 {
                     ProductoId = dto.ProductoId,
                     Ruta = dto.Ruta,
@@ -774,6 +775,8 @@ namespace Licoreria.Api.Controllers.AlmacenYmasControllers
                    Presentacion = p.Presentacion,
                    PrecioVenta = p.PrecioVenta,
                    FechaActualizacion = p.FechaActualizacion,
+                   
+                   
                })
                .FirstOrDefaultAsync();
 
@@ -784,6 +787,12 @@ namespace Licoreria.Api.Controllers.AlmacenYmasControllers
                             message = "Producto no encontrado o inactivo."
                         });
                     }
+                
+                producto.StockActual = await _db.ALM_InventarioProductos
+                    .AsNoTracking()
+                    .Where(i => i.ProductoId == productoId)
+                    .Select(i => i.StockActual)
+                    .FirstOrDefaultAsync();
 
                 producto.Imagenes = await _db.ProductoImagenes
                     .AsNoTracking()
