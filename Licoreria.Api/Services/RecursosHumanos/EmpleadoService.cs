@@ -3,17 +3,26 @@ using Licoreria.Api.Dto.EmpleadoDto;
 using Licoreria.Api.Entities.RecursosHumanos.EmpleadoEntities;
 using Licoreria.Api.Entities.RecursosHumanos.UsuarioEntities;
 using Licoreria.Api.Services.RecursosHumanos.Interfaces;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace Licoreria.Api.Services.RecursosHumanos
 {
     public class EmpleadoService : IEmpleadoService
     {
+        // Perfil con el que nace un usuario nuevo: MOSTRADOR.
+        // Debe coincidir con LoginService.MapPerfilToRole.
+        private const int PerfilInicialId = 3;
+
+        // Sin caracteres que se confunden al leerlos (0/O, 1/l/I).
+        private const string CaracteresPassword =
+            "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+        private const int LongitudPasswordTemporal = 12;
+
         private readonly LicoreriaDbContext _db;
         public EmpleadoService(LicoreriaDbContext db)
         {
@@ -153,14 +162,13 @@ namespace Licoreria.Api.Services.RecursosHumanos
                 var i = 2;
                 while (await _db.GestionUsuario.AnyAsync(u => u.Usuario == userFinal))
                 {
-                    userFinal = $"{baseUser}{1}";
+                    userFinal = $"{baseUser}{i}";
                     i++;
                 }
-                //var passwordInicial = empleado.EmpleadoID.ToString();
-                //var hasher = new PasswordHasher<GestionUsuario>();
-                var hasher = BCrypt.Net.BCrypt.HashPassword(empleado.EmpleadoID.ToString());
-
-
+                //Contraseña temporal aleatoria; en la base solo se guarda el hash
+                var passwordTemporal = RandomNumberGenerator.GetString(
+                    CaracteresPassword, LongitudPasswordTemporal);
+                var hasher = BCrypt.Net.BCrypt.HashPassword(passwordTemporal);
 
                 //Crear usuario ligado al empleadoID
                 var usuario = new RH_GestionUsuario
@@ -168,13 +176,12 @@ namespace Licoreria.Api.Services.RecursosHumanos
                     EmpleadoId = empleado.EmpleadoID,
                     Usuario = userFinal,
                     Status = true,
-                    PerfilId = 1,
+                    PerfilId = PerfilInicialId,
                     PasswordHash = hasher,
                     FechaCreacion = DateTime.Now
 
                 };
 
-                //usuario.PasswordHash = hasher.HashPassword(usuario, passwordInicial);
                 _db.GestionUsuario.Add(usuario);
                 await _db.SaveChangesAsync();
 
@@ -187,7 +194,8 @@ namespace Licoreria.Api.Services.RecursosHumanos
                     "Empleado Creado correctamente",
 
                     EmpleadoId = empleado.EmpleadoID,
-                    Usuario = userFinal
+                    Usuario = userFinal,
+                    PasswordTemporal = passwordTemporal
                 };
 
 
@@ -235,7 +243,7 @@ namespace Licoreria.Api.Services.RecursosHumanos
         }
 
         //Buscar empleado
-        public async Task<List<EmpleadoConsultaDto>> BuscarAsync([FromQuery] string q)
+        public async Task<List<EmpleadoConsultaDto>> BuscarAsync(string q)
         {
             q = (q ?? "").Trim();
 
@@ -365,7 +373,7 @@ namespace Licoreria.Api.Services.RecursosHumanos
         }
 
         //Cargar datos en formulario de editar por id
-        public async Task<EmpleadoConsultaDto> ObtenerPorIdAsync(
+        public async Task<EmpleadoConsultaDto?> ObtenerPorIdAsync(
         int id)
         {
             var empleado = await _db.Empleados

@@ -9,9 +9,9 @@ namespace Licoreria.Api.Services.RecursosHumanos.Interfaces
 
         Task<List<UsuarioConsultaDto>> BuscarAsync(string q);
 
-        Task<UsuarioConsultaDto> ObtenerPorIdAsync(int id);
+        Task<UsuarioConsultaDto?> ObtenerPorIdAsync(int id);
 
-        Task<List<UsuarioPerfilesDto?>> ObtenerPerfilesAsync();
+        Task<List<UsuarioPerfilesDto>> ObtenerPerfilesAsync();
 
         Task<ResultadoUsuarioDto> EditarAsync(
             int id,

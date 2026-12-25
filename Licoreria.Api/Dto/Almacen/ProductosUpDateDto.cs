@@ -16,6 +16,15 @@
         public decimal PrecioVenta { get; set; }
         public decimal IVA { get; set; }
 
+        // Null o 0: producto sin IEPS.
+        public int? IEPSId { get; set; }
+
+        // Cómo se obtuvo el precio. Null en productos anteriores a 2026-12-23.
+        // FormaCosto: CON_IMPUESTOS, SIN_IVA o SIN_IMPUESTOS.
+        public decimal? PorcentajeGanancia { get; set; }
+        public string? FormaCosto { get; set; }
+        public decimal? PrecioCompraCapturado { get; set; }
+
         public DateTime FechaActualizacion { get; set; }
 
     }

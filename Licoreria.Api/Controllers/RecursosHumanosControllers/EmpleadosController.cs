@@ -1,12 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using System.Text;
-using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Licoreria.Api.Dto.EmpleadoDto;
-using Licoreria.Api.Entities.RecursosHumanos.EmpleadoEntities;
-using Licoreria.Api.Entities.RecursosHumanos.UsuarioEntities;
-using Licoreria.Api.Data.RecursosHumanosDATA;
 using Licoreria.Api.Services.RecursosHumanos.Interfaces;
 
 

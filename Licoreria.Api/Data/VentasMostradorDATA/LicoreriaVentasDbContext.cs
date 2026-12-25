@@ -12,6 +12,7 @@ namespace Licoreria.Api.Data.VentasDATA
         public DbSet<VNT_Gestion_Ventas> VNT_Gestion_Ventas => Set<VNT_Gestion_Ventas>();
         public DbSet<VNT_Status_Ventas> VNT_Status_Ventas => Set<VNT_Status_Ventas>();
         public DbSet<VNT_Gestion_CajasMostrador> VNT_Gestion_CajasMostradors => Set<VNT_Gestion_CajasMostrador>();
+        public DbSet<VNT_Gestion_CajasMovimientos> VNT_Gestion_CajasMovimientos => Set<VNT_Gestion_CajasMovimientos>();
         public DbSet<VNT_Gestion_VentasDetalle> VNT_Gestion_VentasDetalle => Set<VNT_Gestion_VentasDetalle>();
         public DbSet<VNT_Gestion_VentasPagosDetalles> VNT_Gestion_VentasPagosDetalles => Set<VNT_Gestion_VentasPagosDetalles>();
         public DbSet<VNT_MetodoPago> VNT_MetodoPagos => Set<VNT_MetodoPago>();

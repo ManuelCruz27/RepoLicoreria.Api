@@ -16,7 +16,12 @@ namespace Licoreria.Api.Dto.Almacen
         public decimal PrecioVenta { get; set; }
         public DateTime FechaActualizacion { get; set; }
 
+        public string? Marca { get; set; }
+        public string? Categoria { get; set; }
+
+        // Existencias en la sucursal de la sesión.
         public decimal StockActual { get; set; }
+        public int StockMinimo { get; set; }
 
         public List<ProductoImagenDto> Imagenes { get; set; } = new();
     }

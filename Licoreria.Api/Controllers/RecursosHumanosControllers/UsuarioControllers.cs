@@ -1,9 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 using Licoreria.Api.Dto.UsuarioDto;
-using Licoreria.Api.Data.RecursosHumanosDATA;
 using Licoreria.Api.Services.RecursosHumanos.Interfaces;
 
 namespace Licoreria.Api.Controllers.RecursosHumanosControllers
@@ -13,13 +10,10 @@ namespace Licoreria.Api.Controllers.RecursosHumanosControllers
     [Route("api/[controller]")]
     public class UsuarioControllers : ControllerBase
     {
-        private readonly LicoreriaDbContext _db;
         private readonly IUsuarioService _usuarioService;
         public UsuarioControllers(
-            LicoreriaDbContext db, 
             IUsuarioService usuarioService)
         {
-            _db = db;
             _usuarioService = usuarioService;
         }
 
