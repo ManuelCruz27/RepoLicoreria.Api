@@ -1,7 +1,6 @@
 ﻿using Licoreria.Api.Data.RecursosHumanosDATA;
 using Licoreria.Api.Dto.UsuarioDto;
 using Licoreria.Api.Services.RecursosHumanos.Interfaces;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
 
@@ -35,7 +34,7 @@ namespace Licoreria.Api.Services.RecursosHumanos
         }
 
         public async Task<List<UsuarioConsultaDto>> BuscarAsync(
-            [FromQuery] string q)
+            string q)
         {
             q = (q ?? "").Trim();
 
@@ -81,7 +80,7 @@ namespace Licoreria.Api.Services.RecursosHumanos
             return datos;
         }
 
-        public async Task<UsuarioConsultaDto> ObtenerPorIdAsync(
+        public async Task<UsuarioConsultaDto?> ObtenerPorIdAsync(
             int id)
         {
             var usuario = await _db.GestionUsuario

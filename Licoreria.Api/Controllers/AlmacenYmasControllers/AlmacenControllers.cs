@@ -1,16 +1,9 @@
-﻿using Licoreria.Api.Data.AlmacenDATA;
-using Licoreria.Api.Data.RecursosHumanosDATA;
-using Licoreria.Api.Dto.Almacen;
+﻿using Licoreria.Api.Dto.Almacen;
 using Licoreria.Api.Dto.Almacen.Inventario;
-using Licoreria.Api.Entities.Almacen;
-using Licoreria.Api.Entities.Almacen.Inventatio;
-using Licoreria.Api.Entities.Sucursales;
+using Licoreria.Api.Services.Almacen;
+using Licoreria.Api.Services.Almacen.Interfaces;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http.Timeouts;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using System.Runtime.CompilerServices;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 using Microsoft.EntityFrameworkCore;
 
 namespace Licoreria.Api.Controllers.AlmacenYmasControllers
@@ -18,16 +11,26 @@ namespace Licoreria.Api.Controllers.AlmacenYmasControllers
     [Authorize(Roles = "ALMACEN,ADMIN")]
     [ApiController]
     [Route("api/[controller]")]
-    public class AlmacenControllers : Controller
+    public class AlmacenControllers : ControllerBase
     {
-        private readonly LicoreriaAlmacenDbContext _db;
-        private readonly LicoreriaDbContext _dbRH;
+        private readonly IProductoAlmacenService _productoService;
+        private readonly ICatalogoAlmacenService _catalogoService;
+        private readonly IMovimientoInventarioService _movimientoService;
+        private readonly IProductoImagenService _imagenService;
 
-        public AlmacenControllers(LicoreriaAlmacenDbContext db, LicoreriaDbContext dbRH)
+        public AlmacenControllers(
+            IProductoAlmacenService productoService,
+            ICatalogoAlmacenService catalogoService,
+            IMovimientoInventarioService movimientoService,
+            IProductoImagenService imagenService)
         {
-            _db = db;
-            _dbRH = dbRH;
+            _productoService = productoService;
+            _catalogoService = catalogoService;
+            _movimientoService = movimientoService;
+            _imagenService = imagenService;
         }
+
+        //************************ Productos ******************************************
 
         [HttpPost("AgregarProducto")]
         [ProducesResponseType(StatusCodes.Status200OK)]
@@ -37,60 +40,157 @@ namespace Licoreria.Api.Controllers.AlmacenYmasControllers
             if (dto == null)
                 return BadRequest(new { message = "Body requerido." });
 
-            using var tx = await _db.Database.BeginTransactionAsync();
-            bool status = true;
-
             try
             {
-
-                var producto = new ALM_Productos
-                {
-                 
-                    CodigoBarras = dto.CodigoBarras,
-                    SkucodigoInterno = dto.SkucodigoInterno,
-                    Nombre = dto.Nombre,
-                    MarcaId = dto.MarcaId,
-                    Descripcion = dto.Descripcion,
-                    ContenidoMl = dto.ContenidoML,
-                    GraduacionAlcohol = dto.GraduacionAlcohol,
-                    Presentacion = dto.Presentacion,
-                    CategoriaId = dto.CategoriaId,
-                    PrecioCompra = dto.PrecioCompra,
-                    PrecioVenta = dto.PrecioVenta,
-                    Iva = dto.IVA,
-                    FechaCreacion = DateTime.UtcNow,
-                    FechaActualizacion = DateTime.UtcNow,
-                    Status = status
-                    
-                };
-
-                _db.Productos.Add(producto);
-                await _db.SaveChangesAsync();
-
-                await tx.CommitAsync();
-
-                return Created("", new
-                {
-                    message = "Producto creado correctamente",
-                    productoId = producto.ProductoId // cambia si tu PK se llama diferente
-                });
-
+                var resultado = await _productoService.CrearAsync(dto);
+                return Created("", resultado);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
             }
             catch (Exception ex)
             {
-                await tx.RollbackAsync();
-
-                var detail = ex.InnerException?.Message ?? ex.Message;
-
                 return StatusCode(500, new
                 {
                     message = "Error al crear producto",
-                    detail
+                    detail = ex.InnerException?.Message ?? ex.Message
                 });
             }
-
-
         }
+
+        [HttpGet("VerProductos")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> VerProductos()
+        {
+            try
+            {
+                var productos = await _productoService.ObtenerActivosAsync();
+                return Ok(productos);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new
+                {
+                    mensaje = "Error al obtener productos",
+                    detalle = ex.Message
+                });
+            }
+        }
+
+        [HttpGet("ObtenerDatosPorId/{id:int}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> ObtenerDatosPorId(int id)
+        {
+            try
+            {
+                var producto = await _productoService.ObtenerPorIdAsync(id);
+                return Ok(producto);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    message = "Error Api \nError al consultar los datos de los AlmacenDto/CargarCategoriasProductos",
+                    detail = ex.Message
+                });
+            }
+        }
+
+        // Sin catch general: un error inesperado sigue saliendo como 500 sin cuerpo propio.
+        [HttpGet("BuscarProducto")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> BuscarProducto([FromQuery] string q, [FromQuery] string tipo)
+        {
+            try
+            {
+                var productos = await _productoService.BuscarAsync(q, tipo);
+                return Ok(productos);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpGet("EditarProducto/{productoId:int}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> EditarProducto(int productoId)
+        {
+            try
+            {
+                var producto = await _productoService.ObtenerParaEditarAsync(productoId);
+                return Ok(producto);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    message = "Error API \nError al consultar los datos de los AlmacenDto/CargarCategoriasProductos",
+                    detail = ex.Message
+                });
+            }
+        }
+
+        [HttpPut("EditarProducto/{productoId:int}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> EditarProducto([FromRoute] int productoId, [FromBody] ProductosUpDateDto dto)
+        {
+            try
+            {
+                var resultado = await _productoService.EditarAsync(productoId, dto);
+                return Ok(resultado);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new
+                {
+                    mensaje = "Error al obtener productos",
+                    detalle = ex.Message
+                });
+            }
+        }
+
+        [HttpPost("Eliminar/{productoId:int}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> EliminarProducto(int productoId, [FromBody] UpdateStatusDto dto)
+        {
+            try
+            {
+                var resultado = await _productoService.CambiarStatusAsync(productoId, dto);
+                return Ok(resultado);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    message = "Error API.\n Error al eliminar el producto y sus imágenes.",
+                    detail = ex.Message
+                });
+            }
+        }
+
+        //************************ Catálogos ******************************************
 
         [HttpGet("CargarCategoriasProductos")]
         [ProducesResponseType(StatusCodes.Status200OK)]
@@ -99,24 +199,18 @@ namespace Licoreria.Api.Controllers.AlmacenYmasControllers
         {
             try
             {
-                var datos = await _db.CategoriasProductos
-                    .AsNoTracking()
-                    .OrderBy(x => x.CategoriaId)
-                    .Select(x => new
-                    {
-                        x.CategoriaId,
-                        x.Nombre,
-                        //x.Status
-                    }).ToListAsync();
-                return Ok(datos);
+                var categorias = await _catalogoService.ObtenerCategoriasAsync();
+                return Ok(categorias);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = "Error API \nError al consultar los datos de los AlmacenDto/CargarCategoriasProductos", detail = ex.Message });
-
+                return StatusCode(500, new
+                {
+                    message = "Error API \nError al consultar los datos de los AlmacenDto/CargarCategoriasProductos",
+                    detail = ex.Message
+                });
             }
         }
-
 
         [HttpGet("CargarMarcaProductos")]
         [ProducesResponseType(StatusCodes.Status200OK)]
@@ -125,25 +219,38 @@ namespace Licoreria.Api.Controllers.AlmacenYmasControllers
         {
             try
             {
-                var datos = await _db.MarcaProductos
-                    .AsNoTracking()
-                    .OrderBy(e => e.MarcaId)
-                    .Select(e => new
-                    {
-                        e.MarcaId,
-                        e.Marca
-
-                    }).ToListAsync();
-                return Ok(datos);
-
+                var marcas = await _catalogoService.ObtenerMarcasAsync();
+                return Ok(marcas);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = "Error API \nError al consultar los datos de los AlmacenDto/CargarMarcaProductos", detail = ex.Message });
-
+                return StatusCode(500, new
+                {
+                    message = "Error API \nError al consultar los datos de los AlmacenDto/CargarMarcaProductos",
+                    detail = ex.Message
+                });
             }
         }
 
+        [HttpGet("CargarIEPS")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> CargarIEPS()
+        {
+            try
+            {
+                var ieps = await _catalogoService.ObtenerIEPSAsync();
+                return Ok(ieps);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    message = "Error API\nError al consultar los IEPS.",
+                    detail = ex.Message
+                });
+            }
+        }
 
         [HttpGet("CargarIVA/{SucursalId:int}")]
         [ProducesResponseType(StatusCodes.Status200OK)]
@@ -153,20 +260,10 @@ namespace Licoreria.Api.Controllers.AlmacenYmasControllers
         {
             try
             {
-                var iva = await _dbRH.Info_Sucursal
-                    .AsNoTracking()
-                    .Where(s => s.SucursalId == SucursalId)
-                    .Select(s => new
-                    {
-                        s.IVA.IVAId,
-                        s.IVA.Porcentaje
-                    })
-                    .FirstOrDefaultAsync();
+                var iva = await _catalogoService.ObtenerIVAPorSucursalAsync(SucursalId);
 
                 if (iva == null)
-                {
                     return NotFound(new { message = "Sucursal o IVA no encontrado." });
-                }
 
                 return Ok(iva);
             }
@@ -179,345 +276,27 @@ namespace Licoreria.Api.Controllers.AlmacenYmasControllers
                 });
             }
         }
-       
-        [HttpGet("VerProductos")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public async Task<IActionResult> VerProductos()
-        {
-            try
-            {
-               
-                var datos = await _db.Productos
-                    .AsNoTracking()
-                    .OrderBy(e => e.ProductoId)
-                    .Where(e => e.Status == true)
-                    .Select(e => new
-                    {
-                        e.ProductoId,
-                        e.CodigoBarras,
-                        e.SkucodigoInterno,
-                        e.Nombre,
-                        e.MarcaId,
-                        e.Descripcion,
-                        e.ContenidoMl,
-                        e.GraduacionAlcohol,
-                        e.Presentacion,
-                        e.CategoriaId,
-                        e.PrecioCompra,
-                        e.PrecioVenta,
-                        e.Iva,
-                        e.Status,
-                        e.FechaCreacion,
-                        e.FechaActualizacion
 
-                    }).ToListAsync();
-                return Ok(datos);
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new
-                {
-                    mensaje = "Error al obtener productos",
-                    detalle = ex.Message
-                });
-
-            }
-        }
-
-        [HttpPost("Eliminar/{productoId:int}")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public async Task<IActionResult> EliminarProducto(int productoId, [FromBody] UpdateStatusDto dto)
-        {
-            try
-            {
-                var producto = await _db.Productos.FirstOrDefaultAsync(e => e.ProductoId == productoId);
-                
-                if(producto == null)
-                    return NotFound(new { message = "Producto no encontrado." });
-
-                var imagen = await _db.ProductoImagenes
-                    .Where(i => i.ProductoId == productoId)
-                    .ToListAsync();
-
-                producto.Status = dto.Status;
-                producto.FechaActualizacion = DateTime.Now;
-
-                if (imagen.Any())
-                {
-                    _db.ProductoImagenes.RemoveRange(imagen);
-                }
-
-                await _db.SaveChangesAsync();
-                return Ok(
-                    new 
-                    {
-                        message = "Producto actualizado (baja lógica) e imágenes eliminadas.",
-                        productoId,
-                        status = producto.Status,
-                        imagenesEliminadas = imagen.Count
-                    });
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { message = "Error API.\n Error al eliminar el producto y sus imágenes.",
-                    detail = ex.Message });
-
-            }
-
-        }
-
-        [HttpGet("EditarProducto/{productoId:int}")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public async Task<IActionResult> EditarProducto(int productoId)
-        {
-            try
-            {
-                var datos = await _db.Productos
-                    .AsNoTracking()
-                    .Where(e => e.ProductoId == productoId)
-                    .Select(e => new
-                    {
-                        e.Nombre,
-                        e.MarcaId,
-                        e.Descripcion,
-                        e.ContenidoMl,
-                        e.GraduacionAlcohol,
-                        e.Presentacion,
-                        e.CategoriaId,
-                        e.PrecioCompra,
-                        e.PrecioVenta,
-                        e.Iva,
-                        e.FechaActualizacion
-
-                    }).FirstOrDefaultAsync();
-
-                return Ok(datos);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { message = "Error API \nError al consultar los datos de los AlmacenDto/CargarCategoriasProductos", detail = ex.Message });
-            }
-        }
-
-        [HttpGet("BuscarProducto")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public async Task<IActionResult> BuscarProducto([FromQuery] string q,[FromQuery] string tipo)
-        {
-            q = (q ?? "").Trim();
-            tipo = (tipo ?? "").Trim().ToLower();
-
-            if (string.IsNullOrWhiteSpace(q))
-                return BadRequest(new { message = "Debes mandar parámetro q." });
-
-            if (string.IsNullOrWhiteSpace(tipo))
-                return BadRequest(new { message = "Debes mandar un tipo de busqueda" });
-
-
-            var query = _db.Productos.AsNoTracking()
-                .AsNoTracking()
-                 .Where(e => e.Status == true)
-                 .AsQueryable();
-
-
-            switch (tipo)
-            {
-                case "productoid":
-                    if (!int.TryParse(q, out var ProductoID))
-                        return BadRequest(new { message = "El ProductoId debe ser numérico." });
-
-                    query = query.Where(p => p.ProductoId == ProductoID);
-                    break;
-
-                case "codigobarras":
-                    query = query.Where(p => p.CodigoBarras == q);
-                    break;
-                case "skucodigo":
-                    query = query.Where(p => p.SkucodigoInterno == q);
-                    break;
-                case "nombre":
-                    query = query.Where(p => p.Nombre.Contains(q));
-                    break;
-                default:
-                    return BadRequest(new { message = "Tipo de búsqueda no válida." });
-            }
-
-            var datos = await query
-                .Select(e => new
-                {
-                    e.ProductoId,
-                    e.CodigoBarras,
-                    e.SkucodigoInterno,
-                    e.Nombre,
-                    e.MarcaId,
-                    e.Descripcion,
-                    e.ContenidoMl,
-                    e.GraduacionAlcohol,
-                    e.Presentacion,
-                    e.CategoriaId,
-                    e.PrecioCompra,
-                    e.PrecioVenta,
-                    e.Iva,
-                    e.Status,
-                    e.FechaCreacion,
-                    e.FechaActualizacion
-
-                }).ToListAsync();
-            return Ok(datos);
-
-
-        }
-
-        [HttpGet("ObtenerDatosPorId/{id:int}")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public async Task<IActionResult> ObtenerDatosPorId(int id)
-        {
-            try
-            {
-                var datos = await _db.Productos
-                    .AsNoTracking()
-                    .Where(e => e.ProductoId == id)
-                    .Select(e => new
-                    {
-                        e.ProductoId,
-                        e.CodigoBarras,
-                        e.SkucodigoInterno,
-                        e.Nombre,
-                        e.MarcaId,
-                        e.Descripcion,
-                        e.ContenidoMl,
-                        e.GraduacionAlcohol,
-                        e.Presentacion,
-                        e.CategoriaId,
-                        e.PrecioCompra,
-                        e.PrecioVenta,
-                        e.Iva,
-                        e.Status,
-                        e.FechaCreacion,
-                        e.FechaActualizacion
-
-                    }).FirstOrDefaultAsync();
-                return Ok(datos);
-                
-
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { message = "Error Api \nError al consultar los datos de los AlmacenDto/CargarCategoriasProductos", detail = ex.Message });
-            }
-    
-        }
-
-        [HttpPut("EditarProducto/{productoId:int}")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public async Task<IActionResult> EditarProducto([FromRoute] int productoId, [FromBody] ProductosUpDateDto dto)
-        {
-            try
-            {
-                var productos = await _db.Productos.FirstOrDefaultAsync(e => e.ProductoId == productoId);
-                if (productos == null)
-                    return NotFound(new { message = "Producto no encontrado." });
-
-                productos.Nombre = dto.Nombre;
-                productos.MarcaId = dto.MarcaId;
-                productos.Descripcion = dto.Descripcion;
-                productos.ContenidoMl = dto.ContenidoML;
-                productos.GraduacionAlcohol = dto.GraduacionAlcohol;
-                productos.Presentacion = dto.Presentacion;
-                productos.CategoriaId = dto.CategoriaId;
-                productos.PrecioCompra = dto.PrecioCompra;
-                productos.PrecioVenta = dto.PrecioVenta;
-                productos.Iva = dto.IVA;
-
-                productos.FechaActualizacion = DateTime.UtcNow;
-
-                await _db.SaveChangesAsync();
-
-                return Ok(new { message = "Producto actualizado correctamente", productoId = productos.ProductoId});
-
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(new
-                {
-                    mensaje = "Error al obtener productos",
-                    detalle = ex.Message
-                });
-            }
-        }
-
-
-
-        //************************ Inventario *****************************************+
+        //************************ Inventario *****************************************
 
         [HttpGet("CargarDatos")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> CargarDatos([FromQuery] string q)
         {
             try
             {
-                q = (q ?? "").Trim();
-
-                if (string.IsNullOrWhiteSpace(q))
-                    return BadRequest(new { message = "Debes mandar un parámetro q." });
-
-                var baseQuery = _db.Productos
-                    .AsNoTracking()
-                    .Where(p => p.Status == true);
-
-                var porCodigoBarras = await baseQuery
-                    .Where(p => p.CodigoBarras == q)
-                    .Select(p => new
-                    {
-                        p.ProductoId,
-                        p.Nombre,
-                        Inventario = _db.ALM_InventarioProductos
-                            .AsNoTracking()
-                            .Where(i => i.ProductoId == p.ProductoId)
-                            .Select(i => new
-                            {
-                                i.StockActual,
-                                i.StockMinimo
-                            })
-                            .FirstOrDefault()
-                    })
-                    .ToListAsync();
-
-                if (porCodigoBarras.Any())
-                    return Ok(porCodigoBarras);
-
-                if (int.TryParse(q, out var productoId))
-                {
-                    var porId = await baseQuery
-                        .Where(p => p.ProductoId == productoId)
-                        .Select(p => new
-                        {
-                            p.ProductoId,
-                            p.Nombre,
-                            Inventario = _db.ALM_InventarioProductos
-                                .AsNoTracking()
-                                .Where(i => i.ProductoId == p.ProductoId)
-                                .Select(i => new
-                                {
-                                    i.StockActual,
-                                    i.StockMinimo
-                                })
-                                .FirstOrDefault()
-                        })
-                        .ToListAsync();
-
-                    if (porId.Any())
-                        return Ok(porId);
-                }
-
-                return NotFound(new { message = "No se encontraron productos con ese criterio" });
+                var productos = await _movimientoService.BuscarProductoAsync(q, SucursalDeLaSesion());
+                return Ok(productos);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
             }
             catch (Exception ex)
             {
@@ -533,145 +312,48 @@ namespace Licoreria.Api.Controllers.AlmacenYmasControllers
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> MovimientoInventario([FromBody] MovimientoInventarioInsertDto dto)
         {
             if (dto == null)
                 return BadRequest(new { message = "Body requerido." });
 
-            if (dto.ProductoId <= 0)
-                return BadRequest(new { message = "ProductoId inválido." });
-
-            if (dto.SucursalId <= 0)
-                return BadRequest(new { message = "SucursalId inválido." });
-
-            if (string.IsNullOrWhiteSpace(dto.TipoMovimiento))
-                return BadRequest(new { message = "El tipo de movimiento es requerido." });
-
-            if (dto.Cantidad <= 0)
-                return BadRequest(new { message = "La cantidad debe ser mayor a 0." });
-
-            if (string.IsNullOrWhiteSpace(dto.Usuario))
-                return BadRequest(new { message = "El usuario es requerido." });
-
             try
             {
-                var usuario = await _dbRH.GestionUsuario
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(u => u.Usuario == dto.Usuario);
-
-                if (usuario == null)
-                    return NotFound(new { message = "Usuario no encontrado." });
-
-                var producto = await _db.Productos
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(p => p.ProductoId == dto.ProductoId && p.Status == true);
-
-                if (producto == null)
-                    return NotFound(new { message = "Producto no encontrado o inactivo." });
-
-                var tipoMovimiento = dto.TipoMovimiento.Trim().ToUpper();
-
-                if (tipoMovimiento != "ENTRADA" && tipoMovimiento != "SALIDA" && tipoMovimiento != "AJUSTE")
-                    return BadRequest(new { message = "TipoMovimiento inválido. Usa 'ENTRADA' o 'SALIDA'." });
-
-                await using var transaction = await _db.Database.BeginTransactionAsync();
-
-                var inventario = await _db.ALM_InventarioProductos
-                    .FirstOrDefaultAsync(i =>
-                        i.ProductoId == dto.ProductoId &&
-                        i.SucursalId == dto.SucursalId);
-
-                if (inventario == null)
+                var resultado = await _movimientoService.RegistrarAsync(
+                    dto, UsuarioDeLaSesion(), SucursalDeLaSesion());
+                return Ok(resultado);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (StockInsuficienteException ex)
+            {
+                return BadRequest(new
                 {
-                    inventario = new ALM_InventarioProductos
-                    {
-                        ProductoId = dto.ProductoId,
-                        SucursalId = dto.SucursalId,
-                        StockActual = 0,
-                        StockMinimo = dto.StockMinimo,
-                        FechaActualizacion = DateTime.UtcNow
-                    };
-
-                    _db.ALM_InventarioProductos.Add(inventario);
-                }
-
-                int nuevoStock;
-                int diferenciaAjuste = 0;
-                if (tipoMovimiento == "ENTRADA")
-                {
-                    nuevoStock = inventario.StockActual + dto.Cantidad;
-                }
-                else if (tipoMovimiento == "SALIDA")
-                {
-                    if (inventario.StockActual < dto.Cantidad)
-                    {
-                        return BadRequest(new
-                        {
-                            message = "No hay stock suficiente para realizar la salida.",
-                            stockActual = inventario.StockActual,
-                            cantidadSolicitada = dto.Cantidad
-                        });
-                    }
-
-                    nuevoStock = inventario.StockActual - dto.Cantidad;
-                }
-                else if (tipoMovimiento == "AJUSTE")
-                {
-                    diferenciaAjuste = dto.Cantidad - inventario.StockActual;
-                    nuevoStock = inventario.StockActual + dto.Cantidad;
-                   
-                    if (nuevoStock < 0)
-                    {
-                        return BadRequest(new
-                        {
-                            message = "El ajuste no puede dejar el stock en negativo.",
-                            stockActual = inventario.StockActual,
-                            ajuste = dto.Cantidad
-                        });
-                    }
-
-                }
-                else
-                {
-                    return BadRequest(new
-                    {
-                        message = "Tipo de movimiento inválido. Usa ENTRADA, SALIDA o AJUSTE."
-                    });
-                }
-
-
-                var movimientoInventario = new ALM_MovimientosInventario
-                {
-                    ProductoId = dto.ProductoId,
-                    SucursalId = dto.SucursalId,
-                    TipoMovimiento = tipoMovimiento,
-                    Cantidad = dto.Cantidad,
-                    Referencia = dto.Referencia,
-                    UsuarioID = usuario.UsuarioId,
-                    FechaMovimiento = DateTime.UtcNow
-                };
-
-                _db.ALM_MovimientosInventarios.Add(movimientoInventario);
-
-                inventario.StockActual = nuevoStock;
-                inventario.StockMinimo = dto.StockMinimo;
-                inventario.FechaActualizacion = DateTime.UtcNow;
-
-                await _db.SaveChangesAsync();
-                await transaction.CommitAsync();
-
-                return Ok(new
-                {
-                    message = "Movimiento de inventario registrado correctamente.",
-                    productoId = inventario.ProductoId,
-                    sucursalId = inventario.SucursalId,
-                    tipoMovimiento,
-                    cantidad = dto.Cantidad,
-                    stockActual = inventario.StockActual,
-                    stockMinimo = inventario.StockMinimo
+                    message = ex.Message,
+                    stockActual = ex.StockActual,
+                    cantidadSolicitada = ex.CantidadSolicitada
                 });
-
+            }
+            catch (ExistenciaModificadaException ex)
+            {
+                return Conflict(new { message = ex.Message, stockActual = ex.StockActual });
+            }
+            catch (AjusteNegativoException ex)
+            {
+                return BadRequest(new
+                {
+                    message = ex.Message,
+                    stockActual = ex.StockActual,
+                    ajuste = ex.Ajuste
+                });
             }
             catch (DbUpdateException ex)
             {
@@ -690,33 +372,133 @@ namespace Licoreria.Api.Controllers.AlmacenYmasControllers
                 });
             }
         }
-        
-        //************************* Imagenes ********************************************
-        [HttpPost("AgregarImagen")]
+
+        [HttpGet("VerMovimientos")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public async Task<IActionResult> AgregarImagen([FromBody] ProductoImagenInsertDto dto)
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> VerMovimientos(
+            [FromQuery] DateTime desde,
+            [FromQuery] DateTime hasta,
+            [FromQuery] string? tipo,
+            [FromQuery] string? q)
         {
             try
             {
-                var imagen = new ALM_ProductoImagenes
-                {
-                    ProductoId = dto.ProductoId,
-                    Ruta = dto.Ruta,
-                    Orden = dto.Orden ,
-                    EsPrincipal = dto.EsPrincipal,
-                    FechaCreacion = DateTime.UtcNow
-                };
-
-                _db.ProductoImagenes.Add(imagen);
-                await _db.SaveChangesAsync();
-
-                return Ok(new { message = "Imagen registrada", imagenId = imagen.ImagenId });
-
+                return Ok(await _movimientoService.ConsultarAsync(
+                    desde, hasta, tipo, q, SucursalDeLaSesion()));
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = "Error al registrar imagen", detail = ex.InnerException?.Message ?? ex.Message });
+                return StatusCode(500, new
+                {
+                    message = "Error al consultar los movimientos.",
+                    detail = ex.Message
+                });
+            }
+        }
+
+        //************************ Imágenes *******************************************
+
+        // Las existencias que se muestran son las de la sucursal del token.
+        private int SucursalDeLaSesion() =>
+            int.TryParse(User.FindFirst("sucursalId")?.Value, out var sucursalId) ? sucursalId : 0;
+
+        private int UsuarioDeLaSesion() =>
+            int.TryParse(User.FindFirst("UsuarioId")?.Value, out var usuarioId) ? usuarioId : 0;
+
+        // La foto llega y se guarda en la computadora donde corre la API.
+        [HttpPost("AgregarImagen")]
+        [Consumes("multipart/form-data")]
+        [RequestSizeLimit(ArchivoImagenService.TamanoMaximo + 64 * 1024)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public Task<IActionResult> AgregarImagen([FromForm] ProductoImagenInsertDto dto) =>
+            EditarImagen(() => _imagenService.AgregarAsync(dto));
+
+        [HttpPut("CambiarImagen/{imagenId:int}")]
+        [Consumes("multipart/form-data")]
+        [RequestSizeLimit(ArchivoImagenService.TamanoMaximo + 64 * 1024)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public Task<IActionResult> CambiarImagen(int imagenId, [FromForm] CambiarImagenDto dto) =>
+            EditarImagen(() => _imagenService.CambiarAsync(imagenId, dto));
+
+        [HttpGet("Imagen/{imagenId:int}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> Imagen(int imagenId)
+        {
+            try
+            {
+                var archivo = await _imagenService.ObtenerArchivoAsync(imagenId);
+
+                return PhysicalFile(archivo,
+                    Path.GetExtension(archivo).Equals(".png", StringComparison.OrdinalIgnoreCase)
+                        ? "image/png"
+                        : "image/jpeg");
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    message = "Error al cargar la foto.",
+                    detail = ex.Message
+                });
+            }
+        }
+
+        [HttpPut("HacerPrincipal/{imagenId:int}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public Task<IActionResult> HacerPrincipal(int imagenId) =>
+            EditarImagen(() => _imagenService.HacerPrincipalAsync(imagenId));
+
+        [HttpDelete("EliminarImagen/{imagenId:int}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public Task<IActionResult> EliminarImagen(int imagenId) =>
+            EditarImagen(() => _imagenService.EliminarAsync(imagenId));
+
+        // Agregar y las tres ediciones responden igual.
+        private async Task<IActionResult> EditarImagen(Func<Task<ResultadoImagenDto>> accion)
+        {
+            try
+            {
+                return Ok(await accion());
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    message = "Error al editar la imagen",
+                    detail = ex.InnerException?.Message ?? ex.Message
+                });
             }
         }
 
@@ -727,89 +509,33 @@ namespace Licoreria.Api.Controllers.AlmacenYmasControllers
         {
             try
             {
-                var datos = await _db.Productos
-                    .AsNoTracking()
-                    .Where(p => p.Status)
-                    .OrderBy(p => p.ProductoId)
-                    .Select(p => new
-                    {
-                        p.ProductoId,
-                        p.Nombre,
-                        p.Descripcion,
-                        Ruta = _db.ProductoImagenes
-                            .AsNoTracking()
-                            .Where(i => i.ProductoId == p.ProductoId && i.EsPrincipal)
-                            .Select(i => i.Ruta)
-                            .FirstOrDefault() // ✅ IMPORTANTÍSIMO
-                    })
-                    .ToListAsync();
-
-                return Ok(datos);
+                var productos = await _imagenService.ObtenerProductosAsync(SucursalDeLaSesion());
+                return Ok(productos);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = "Error API\nError al cargar los datos.", detail = ex.Message });
+                return StatusCode(500, new
+                {
+                    message = "Error API\nError al cargar los datos.",
+                    detail = ex.Message
+                });
             }
         }
-
 
         [HttpGet("ProductoDetalleImagenes/{productoId:int}")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> ProductoDetalleImagenes(int productoId)
         {
             try
             {
-               var producto = await _db.Productos
-               .AsNoTracking()
-               .Where(p => p.ProductoId == productoId && p.Status == true)
-               .Select(p => new ProductoDetalleDto
-               {
-                   ProductoId = p.ProductoId,
-                   Nombre = p.Nombre,
-                   CodigoBarras = p.CodigoBarras,
-                   SKUCodigoInterno = p.SkucodigoInterno,
-                   Descripcion = p.Descripcion,
-                   ContenidoML = p.ContenidoMl,
-                   GraduacionAlcohol = p.GraduacionAlcohol,
-                   Presentacion = p.Presentacion,
-                   PrecioVenta = p.PrecioVenta,
-                   FechaActualizacion = p.FechaActualizacion,
-                   
-                   
-               })
-               .FirstOrDefaultAsync();
-
-                    if (producto == null)
-                    {
-                        return NotFound(new
-                        {
-                            message = "Producto no encontrado o inactivo."
-                        });
-                    }
-                
-                producto.StockActual = await _db.ALM_InventarioProductos
-                    .AsNoTracking()
-                    .Where(i => i.ProductoId == productoId)
-                    .Select(i => i.StockActual)
-                    .FirstOrDefaultAsync();
-
-                producto.Imagenes = await _db.ProductoImagenes
-                    .AsNoTracking()
-                    .Where(i => i.ProductoId == productoId)
-                    .OrderBy(i => i.Orden)
-                    .Select(i => new ProductoImagenDto
-                    {
-                        ImagenId = i.ImagenId,
-                        Ruta = i.Ruta,
-                        Orden = i.Orden, 
-                        EsPrincipal = i.EsPrincipal
-                    })
-                    .ToListAsync();
-
+                var producto = await _imagenService.ObtenerDetalleAsync(productoId, SucursalDeLaSesion());
                 return Ok(producto);
-
-
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
             }
             catch (Exception ex)
             {
@@ -824,69 +550,30 @@ namespace Licoreria.Api.Controllers.AlmacenYmasControllers
         [HttpGet("BuscarImagenProducto")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> BuscarImagenProducto([FromQuery] string q)
         {
             try
             {
-                q = (q ?? "").Trim();
-
-                if (string.IsNullOrWhiteSpace(q))
-                    return BadRequest(new { message = "Debes mandar un parámetro q." });
-
-                var BaseQuery = _db.Productos
-                    .AsNoTracking()
-                    .Where(e => e.Status == true);
-
-                var porCodigoBarras = await BaseQuery
-                    .Where(p => p.CodigoBarras == q)
-                    .Select(e => new
-                    {
-                        e.ProductoId,
-                        e.Nombre,
-                        e.Descripcion,
-                        Ruta = _db.ProductoImagenes
-                        .AsNoTracking()
-                        .Where(i => i.ProductoId == e.ProductoId && i.EsPrincipal)
-                        .Select(i => i.Ruta)
-                        .FirstOrDefault()
-                    }).ToListAsync();
-
-                if (porCodigoBarras.Any())
-                    return Ok(porCodigoBarras);
-
-                
-                if(int.TryParse(q,out var productoId))
-                {
-                    var porId = await BaseQuery
-                        .Where(p => p.ProductoId == productoId)
-                        .Select(e => new
-                        {
-                            e.ProductoId,
-                            e.Nombre,
-                            e.Descripcion,
-                            Ruta = _db.ProductoImagenes
-                                   .AsNoTracking()
-                                   .Where(i => i.ProductoId == e.ProductoId && i.EsPrincipal)
-                                   .Select(i => i.Ruta)
-                                   .FirstOrDefault()
-
-                        }).ToListAsync();
-
-                    if (porId.Any())
-                        return Ok(porId);
-                }
-
-                return NotFound(new { message = "No se encontraron productos con ese criterio." });
+                var productos = await _imagenService.BuscarAsync(q, SucursalDeLaSesion());
+                return Ok(productos);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new { message = "Error API\nError al cargar los datos.", detail = ex.Message });
+                return StatusCode(500, new
+                {
+                    message = "Error API\nError al cargar los datos.",
+                    detail = ex.Message
+                });
             }
-
         }
-
-
-
-
     }
 }

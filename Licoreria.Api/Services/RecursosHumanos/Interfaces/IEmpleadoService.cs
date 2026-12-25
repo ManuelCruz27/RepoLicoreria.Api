@@ -1,5 +1,4 @@
 ﻿using Licoreria.Api.Dto.EmpleadoDto;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Licoreria.Api.Services.RecursosHumanos.Interfaces
 {

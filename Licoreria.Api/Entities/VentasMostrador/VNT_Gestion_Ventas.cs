@@ -23,6 +23,7 @@ namespace Licoreria.Api.Entities.VentasMostrador
         public string Observaciones { get; set; }
         public DateTime FechaCreacion { get; set; }
         public int CajaId { get; set; }
+        public Guid? ClaveVenta { get; set; }
 
         [ForeignKey(nameof(SucursalId))]
         public virtual Info_Sucursal Info_Sucursal { get; set; }

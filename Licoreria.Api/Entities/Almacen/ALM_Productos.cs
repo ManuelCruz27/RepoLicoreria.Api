@@ -29,6 +29,19 @@ namespace Licoreria.Api.Entities.Almacen
         public decimal PrecioCompra { get; set; }
         public decimal PrecioVenta { get; set; }
         public decimal Iva { get; set; }
+        public int? IEPSId { get; set; }
+
+        // Cómo se obtuvo el precio. Null en productos anteriores a 2026-12-23.
+        // Ganancia que se eligió para el precio sugerido. La real se calcula con
+        // PrecioVenta, porque el precio final se puede ajustar.
+        public decimal? PorcentajeGanancia { get; set; }
+
+        // CON_IMPUESTOS, SIN_IVA (con IEPS incluido) o SIN_IMPUESTOS.
+        public string? FormaCosto { get; set; }
+
+        // El costo tal como se escribió. PrecioCompra siempre va sin impuestos.
+        public decimal? PrecioCompraCapturado { get; set; }
+
         public bool Status { get; set; }
 
         public DateTime FechaCreacion { get; set; }
@@ -37,12 +50,16 @@ namespace Licoreria.Api.Entities.Almacen
         //[ForeignKey(nameof(CategoriaId))]
         public virtual ALM_CategoriasProductos Categoria { get; set; }
 
+        [ForeignKey(nameof(IEPSId))]
+        public virtual IEPS? IEPS { get; set; }
+
         // SOLO UNA relación con inventario
         public virtual ICollection<ALM_InventarioProductos> Inventarios { get; set; }
           = new List<ALM_InventarioProductos>();
 
         public virtual ICollection<ALM_ProductoImagenes> ProductoImagenes { get; set; }
             = new List<ALM_ProductoImagenes>();
+        
     }
 }
 

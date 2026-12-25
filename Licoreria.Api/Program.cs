@@ -2,6 +2,11 @@ using Licoreria.Api.Data.AlmacenDATA;
 using Licoreria.Api.Data.RecursosHumanosDATA;
 using Licoreria.Api.Data.VentasDATA;
 using Licoreria.Api.Services.Almacen;
+using Licoreria.Api.Services.Almacen.Interfaces;
+using Licoreria.Api.Services.Clientes;
+using Licoreria.Api.Services.Clientes.Interfaces;
+using Licoreria.Api.Services.Login;
+using Licoreria.Api.Services.Login.Interfaces;
 using Licoreria.Api.Services.RecursosHumanos;
 using Licoreria.Api.Services.RecursosHumanos.Interfaces;
 using Licoreria.Api.Services.VentasMostrador;
@@ -50,9 +55,6 @@ builder.Services.AddSwaggerGen(options =>
 
 
 
-var cs = builder.Configuration.GetConnectionString("DefaultConnection");
-Console.WriteLine($"CONNECTION STRING: {cs}");
-
 
 
 // ?? DbContext
@@ -72,9 +74,19 @@ builder.Services.AddDbContext<LicoreriaVentasDbContext>(options =>
 //service
 builder.Services.AddScoped<IEmpleadoService, EmpleadoService>();
 builder.Services.AddScoped<IVentaService, VentaService>();
+builder.Services.AddScoped<ICajaService, CajaService>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
+builder.Services.AddScoped<IClienteService, ClienteService>();
+builder.Services.AddScoped<ILoginService, LoginService>();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<IControlIntentosLogin, ControlIntentosLogin>();
 builder.Services.AddScoped<IProductoService, ProductoService>();
 builder.Services.AddScoped<IInventarioService, InventarioService>();
+builder.Services.AddScoped<IProductoAlmacenService, ProductoAlmacenService>();
+builder.Services.AddScoped<ICatalogoAlmacenService, CatalogoAlmacenService>();
+builder.Services.AddScoped<IMovimientoInventarioService, MovimientoInventarioService>();
+builder.Services.AddScoped<IProductoImagenService, ProductoImagenService>();
+builder.Services.AddSingleton<IArchivoImagenService, ArchivoImagenService>();
 
 var app = builder.Build();
 
@@ -95,5 +107,17 @@ app.UseAuthentication(); // <-- primero
 app.UseAuthorization();  // <-- después
 
 app.MapControllers();
+
+// Avisa desde el inicio si falta la carpeta de las fotos. Lo demás sigue funcionando.
+try
+{
+    var fotos = app.Services.GetRequiredService<IArchivoImagenService>().Carpeta;
+    Directory.CreateDirectory(fotos);
+    app.Logger.LogInformation("Las fotos se guardan en {Carpeta}", fotos);
+}
+catch (Exception ex)
+{
+    app.Logger.LogError(ex, "No se podrán guardar ni mostrar las fotos");
+}
 
 app.Run();

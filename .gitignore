@@ -7,3 +7,6 @@ obj/
 appsettings.json
 # Config sensibles
 appsettings.Development.json
+# Fotos de productos al correr la API en esta computadora
+Fotos/
+publicado/
